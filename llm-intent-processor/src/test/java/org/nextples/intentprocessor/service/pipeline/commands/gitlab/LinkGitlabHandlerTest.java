@@ -38,7 +38,7 @@ class LinkGitlabHandlerTest {
     }
 
     @Test
-    void shouldReturnFailedWhenAuthClientThrowsTransportError() {
+    void shouldReturnFriendlyFailureWhenAuthClientThrowsTransportError() {
         GitlabAuthServiceClient client = mock(GitlabAuthServiceClient.class);
         LinkGitlabHandler handler = new LinkGitlabHandler(client);
         LinkGitlabCommand command = command();
@@ -54,7 +54,9 @@ class LinkGitlabHandlerTest {
         ProcessingResponse response = handler.handle(command);
 
         assertThat(response.getStatus()).isEqualTo(ProcessingStatus.FAILED);
-        assertThat(response.getMessage()).contains("gitlab-auth-service");
+        assertThat(response.getMessage()).isEqualTo(
+                "Сейчас не получается подготовить привязку GitLab. Попробуйте чуть позже."
+        );
         assertThat(response.getMetadata()).containsEntry("reason", "connect timeout");
     }
 

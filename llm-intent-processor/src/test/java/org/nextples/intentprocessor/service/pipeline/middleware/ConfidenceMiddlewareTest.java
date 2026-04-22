@@ -26,6 +26,6 @@ class ConfidenceMiddlewareTest {
         );
 
         assertThat(response.getStatus()).isEqualTo(ProcessingStatus.REJECTED);
-        assertThat(response.getMessage()).contains("уверенно распознать");
+        assertThat(response.getMessage()).contains("Не уверен");
     }
 }

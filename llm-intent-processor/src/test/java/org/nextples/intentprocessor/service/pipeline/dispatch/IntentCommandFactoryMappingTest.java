@@ -13,6 +13,8 @@ import org.nextples.intentprocessor.service.pipeline.commands.example.HelpComman
 import org.nextples.intentprocessor.service.pipeline.commands.example.HelpCommandFactory;
 import org.nextples.intentprocessor.service.pipeline.commands.gitlab.LinkGitlabCommand;
 import org.nextples.intentprocessor.service.pipeline.commands.gitlab.LinkGitlabCommandFactory;
+import org.nextples.intentprocessor.service.pipeline.commands.gitlab.UnlinkGitlabCommand;
+import org.nextples.intentprocessor.service.pipeline.commands.gitlab.UnlinkGitlabCommandFactory;
 import org.nextples.intentprocessor.service.pipeline.commands.release.GetReleaseStatusCommand;
 import org.nextples.intentprocessor.service.pipeline.commands.release.GetReleaseStatusCommandFactory;
 import org.nextples.intentprocessor.service.pipeline.commands.release.InitiateReleaseCommand;
@@ -59,6 +61,26 @@ class IntentCommandFactoryMappingTest {
         assertThat(command.getMessageId()).isEqualTo(request.getMessageId());
         assertThat(command.getCorrelationId()).isEqualTo(request.getCorrelationId());
         assertThat(command.getConfidence()).isEqualTo(0.89d);
+    }
+
+    @Test
+    void shouldMapUnlinkGitlabIntentToTypedCommand() {
+        UnlinkGitlabCommandFactory factory = new UnlinkGitlabCommandFactory();
+        ProcessingRequest request = processingRequest();
+        NluResult nlu = NluResult.builder()
+                .intent("UNLINK_GITLAB")
+                .confidence(0.92d)
+                .arguments(Map.of())
+                .build();
+
+        UnlinkGitlabCommand command = factory.create(request, nlu);
+
+        assertThat(command.getIntent()).isEqualTo(SupportedIntent.UNLINK_GITLAB);
+        assertThat(command.getTelegramUserId()).isEqualTo(request.getTelegramUserId());
+        assertThat(command.getChatId()).isEqualTo(request.getChatId());
+        assertThat(command.getMessageId()).isEqualTo(request.getMessageId());
+        assertThat(command.getCorrelationId()).isEqualTo(request.getCorrelationId());
+        assertThat(command.getConfidence()).isEqualTo(0.92d);
     }
 
     @Test

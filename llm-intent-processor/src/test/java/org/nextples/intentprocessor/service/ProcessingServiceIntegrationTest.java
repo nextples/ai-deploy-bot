@@ -43,6 +43,8 @@ import org.nextples.intentprocessor.service.pipeline.commands.example.HelpEnrich
 import org.nextples.intentprocessor.service.pipeline.commands.example.HelpHandler;
 import org.nextples.intentprocessor.service.pipeline.commands.gitlab.LinkGitlabCommandFactory;
 import org.nextples.intentprocessor.service.pipeline.commands.gitlab.LinkGitlabHandler;
+import org.nextples.intentprocessor.service.pipeline.commands.gitlab.UnlinkGitlabCommandFactory;
+import org.nextples.intentprocessor.service.pipeline.commands.gitlab.UnlinkGitlabHandler;
 import org.nextples.intentprocessor.service.pipeline.commands.release.GetReleaseStatusCommandFactory;
 import org.nextples.intentprocessor.service.pipeline.commands.release.GetReleaseStatusHandler;
 import org.nextples.intentprocessor.service.pipeline.commands.release.InitiateReleaseCommandFactory;
@@ -81,6 +83,7 @@ class ProcessingServiceIntegrationTest {
                                 new ReleaseFailureAnalysisService(llmProvider)
                         ),
                         (Command.Handler) new LinkGitlabHandler(gitlabAuthServiceClient),
+                        (Command.Handler) new UnlinkGitlabHandler(gitlabAuthServiceClient),
                         (Command.Handler) new GreetHandler()
                 ))
                 .with(() -> Stream.<Notification.Handler>empty())
@@ -95,7 +98,8 @@ class ProcessingServiceIntegrationTest {
                 "HELP", new HelpCommandFactory(),
                 "INITIATE_RELEASE", new InitiateReleaseCommandFactory(),
                 "GET_RELEASE_STATUS", new GetReleaseStatusCommandFactory(),
-                "LINK_GITLAB", new LinkGitlabCommandFactory()
+                "LINK_GITLAB", new LinkGitlabCommandFactory(),
+                "UNLINK_GITLAB", new UnlinkGitlabCommandFactory()
         );
 
         ConversationContextRepositoryPort contextRepositoryPort = new ConversationContextRepositoryPort() {
@@ -312,5 +316,29 @@ class ProcessingServiceIntegrationTest {
         assertThat(response.getCommandType()).isEqualTo("LINK_GITLAB");
         assertThat(response.getUrl()).isEqualTo("https://auth.example/api/v1/oauth/start?token=abc");
         assertThat(response.getMetadata()).containsEntry("linkRequestId", "req-1");
+    }
+
+    @Test
+    void shouldProcessUnlinkGitlabIntent() {
+        ProcessingRequest request = TestDataFactory.processingRequest();
+        request.setText("/unlink_gitlab");
+        when(llmIntentProvider.recognize(any(ProcessingRequest.class))).thenReturn(NluResult.builder()
+                .intent("UNLINK_GITLAB")
+                .confidence(0.97d)
+                .arguments(Map.of())
+                .build());
+        when(gitlabAuthServiceClient.unlink(request.getTelegramUserId(), request.getCorrelationId())).thenReturn(
+                GitlabAuthClientResult.builder()
+                        .message("GitLab-аккаунт отвязан.")
+                        .metadata(Map.of("linkStatus", "UNLINKED"))
+                        .build()
+        );
+
+        ProcessingResponse response = processingService.process(request);
+
+        assertThat(response.getStatus()).isEqualTo(ProcessingStatus.SUCCESS);
+        assertThat(response.getCommandType()).isEqualTo("UNLINK_GITLAB");
+        assertThat(response.getMessage()).isEqualTo("GitLab-аккаунт отвязан.");
+        assertThat(response.getMetadata()).containsEntry("linkStatus", "UNLINKED");
     }
 }

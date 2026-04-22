@@ -37,6 +37,14 @@ class RuleBasedNluServiceTest {
     }
 
     @Test
+    void shouldRecognizeGitlabUnlinkRequestInRussian() {
+        NluResult result = service.parse("отвяжи gitlab аккаунт", null);
+
+        assertThat(result.getIntent()).isEqualTo("UNLINK_GITLAB");
+        assertThat(result.getConfidence()).isGreaterThanOrEqualTo(0.9d);
+    }
+
+    @Test
     void shouldRecognizeReleaseStatusRequestByVersion() {
         NluResult result = service.parse("покажи статус релиза 2026.04.20_003", null);
 
@@ -56,10 +64,10 @@ class RuleBasedNluServiceTest {
     }
 
     @Test
-    void shouldReturnErrorForUnknownText() {
+    void shouldReturnFriendlyErrorForUnknownText() {
         NluResult result = service.parse("как погода сегодня", null);
 
         assertThat(result.getIntent()).isNull();
-        assertThat(result.getResponse()).isEqualTo("Не удалось распознать запрос.");
+        assertThat(result.getResponse()).contains("Не понял запрос");
     }
 }

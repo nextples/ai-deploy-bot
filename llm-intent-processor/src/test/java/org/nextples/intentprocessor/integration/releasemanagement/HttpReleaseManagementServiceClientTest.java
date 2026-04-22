@@ -47,7 +47,7 @@ class HttpReleaseManagementServiceClientTest {
     }
 
     @Test
-    void shouldMapDownstreamFailureToFailureOutcome() {
+    void shouldMapDownstreamFailureToFriendlyFailureMessage() {
         server.createContext("/api/v1/releases/initiate", exchange -> respond(
                 exchange,
                 502,
@@ -62,11 +62,12 @@ class HttpReleaseManagementServiceClientTest {
         ReleaseManagementClientResult result = client.initiateRelease(TestDataFactory.releaseCommand());
 
         assertThat(result.getOutcome()).isEqualTo(ReleaseManagementClientOutcome.FAILURE);
+        assertThat(result.getMessage()).isEqualTo("Не удалось запустить релиз. Попробуйте чуть позже.");
         assertThat(result.getPayload()).containsEntry("errorCode", "PIPELINE_CREATION_FAILED");
     }
 
     @Test
-    void shouldMapActionRequiredErrorToDedicatedOutcome() {
+    void shouldMapActionRequiredErrorToFriendlyMessage() {
         server.createContext("/api/v1/releases/initiate", exchange -> respond(
                 exchange,
                 403,
@@ -81,7 +82,9 @@ class HttpReleaseManagementServiceClientTest {
         ReleaseManagementClientResult result = client.initiateRelease(TestDataFactory.releaseCommand());
 
         assertThat(result.getOutcome()).isEqualTo(ReleaseManagementClientOutcome.USER_ACTION_REQUIRED);
-        assertThat(result.getMessage()).isEqualTo("Link GitLab account first");
+        assertThat(result.getMessage()).isEqualTo(
+                "Перед этим нужно привязать GitLab. Используйте /link_gitlab, затем повторите команду."
+        );
     }
 
     @Test

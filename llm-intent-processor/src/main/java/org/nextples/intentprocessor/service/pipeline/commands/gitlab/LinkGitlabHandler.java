@@ -5,8 +5,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.nextples.intentprocessor.common.util.BotMessageCatalog;
 import org.nextples.intentprocessor.common.util.LogMessageCatalog;
+import org.nextples.intentprocessor.common.util.UserFacingMessageResolver;
 import org.nextples.intentprocessor.dto.ProcessingResponse;
 import org.nextples.intentprocessor.integration.gitlabauth.GitlabAuthServiceClient;
 import org.nextples.intentprocessor.integration.gitlabauth.GitlabAuthServiceClientException;
@@ -41,7 +41,7 @@ public class LinkGitlabHandler implements Command.Handler<LinkGitlabCommand, Pro
             return ProcessingResponse.failed(
                     command.getCommandType(),
                     command.getCorrelationId(),
-                    BotMessageCatalog.GITLAB_AUTH_CALL_FAILED,
+                    UserFacingMessageResolver.gitlabAuthMessage(metadata),
                     metadata
             );
         }

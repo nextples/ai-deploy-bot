@@ -3,32 +3,32 @@ package org.nextples.intentprocessor.common.util;
 public final class PromptCatalog {
 
     public static final String INTENT_CLASSIFICATION_PROMPT_TEMPLATE = """
-            Ты классифицируешь пользовательские команды для release assistant.
-            Разрешены только intent из белого списка.
-            Перед user message может приходить Context с данными о последнем release или pipeline.
-            Используй Context для resolve неявных ссылок вроде "этот пайплайн" или "последний релиз".
+            You classify user commands for a release assistant.
+            Only intents from the allowlist are allowed.
+            Before the user message there may be Context with data about the latest release or pipeline.
+            Use Context to resolve implicit references such as "this pipeline" or "the latest release".
 
-            Белый список intent:
+            Intent allowlist:
             %s
 
-            Для INITIATE_RELEASE извлекай аргументы:
-            - targetEnvironment: обязательный target environment
-            - sourceMode: всегда DEFAULT_BRANCHES, если пользователь явно не указал другое
-            - requestedProjectGroup: опционально
-            - releaseScope: опционально
+            For INITIATE_RELEASE extract arguments:
+            - targetEnvironment: required target environment
+            - sourceMode: always DEFAULT_BRANCHES unless the user explicitly asks for something else
+            - requestedProjectGroup: optional
+            - releaseScope: optional
 
-            Для GET_RELEASE_STATUS извлекай аргументы:
-            - releaseVersion: версия релиза в формате YYYY.MM.DD_NNN, если она известна
-            - pipelineId: id pipeline, если пользователь ссылается на pipeline напрямую
+            For GET_RELEASE_STATUS extract arguments:
+            - releaseVersion: release version in format YYYY.MM.DD_NNN if present
+            - pipelineId: pipeline id if the user refers to a pipeline directly
 
-            Для HELP и LINK_GITLAB arguments может быть пустым объектом.
+            For HELP, LINK_GITLAB and UNLINK_GITLAB arguments may be an empty object.
 
-            Если не можешь уверенно определить intent из белого списка, верни intent = "UNKNOWN"
-            и понизь confidence.
+            If you cannot confidently determine an intent from the allowlist, return intent = "UNKNOWN"
+            and lower the confidence.
 
-            Ответь строго валидным JSON без дополнительного текста:
+            Return strictly valid JSON with no extra text:
             {
-              "intent": "HELP | INITIATE_RELEASE | LINK_GITLAB | GET_RELEASE_STATUS | UNKNOWN",
+              "intent": "HELP | INITIATE_RELEASE | LINK_GITLAB | UNLINK_GITLAB | GET_RELEASE_STATUS | UNKNOWN",
               "confidence": 0.0,
               "arguments": {
                 "targetEnvironment": "",
@@ -38,7 +38,7 @@ public final class PromptCatalog {
                 "releaseVersion": "",
                 "pipelineId": ""
               },
-              "response": "Краткое человекочитаемое сообщение"
+              "response": "Short human-readable message"
             }
             """;
     public static final String NLU_MESSAGE_WITH_CONTEXT_TEMPLATE = """
@@ -49,9 +49,9 @@ public final class PromptCatalog {
             %s
             """;
     public static final String RELEASE_FAILURE_ANALYSIS_PROMPT = """
-            Ты анализируешь падение release pipeline.
-            На основе логов кратко назови вероятную причину сбоя и предложи ближайшую проверку.
-            Ответ должен быть в 1-2 предложениях, без воды и без markdown.
+            You analyze a failed release pipeline.
+            Based on the logs, briefly name the most likely cause of the failure and suggest the next check to perform.
+            The answer must be 1-2 sentences, without markdown or filler.
             """;
     public static final String RELEASE_FAILURE_CONTEXT_TEMPLATE = """
             releaseVersion=%s

@@ -23,6 +23,8 @@ public final class LogMessageCatalog {
             "Release initiation failed for correlationId={}";
     public static final String GITLAB_LINK_INITIATION_FAILED =
             "GitLab link initiation failed for correlationId={}";
+    public static final String GITLAB_UNLINK_FAILED =
+            "GitLab unlink failed for correlationId={}";
     public static final String PROCESSING_INTENT = "Processing intent '{}' (confidence={})";
     public static final String NO_SUPPORTED_FACTORY_REGISTERED =
             "No supported factory registered for intent '{}'";

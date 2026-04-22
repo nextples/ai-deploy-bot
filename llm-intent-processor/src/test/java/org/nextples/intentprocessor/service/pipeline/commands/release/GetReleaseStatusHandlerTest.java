@@ -31,7 +31,7 @@ class GetReleaseStatusHandlerTest {
                 .payload(Map.of("releaseId", statusResponse.getReleaseId()))
                 .build());
         when(analysisService.analyze(statusResponse)).thenReturn(
-                ReleaseFailureAnalysisService.FailureAnalysis.heuristic("В registry отсутствует образ frontend.")
+                ReleaseFailureAnalysisService.FailureAnalysis.heuristic("Не удалось найти нужный образ frontend.")
         );
 
         ProcessingResponse response = handler.handle(command);
@@ -43,7 +43,7 @@ class GetReleaseStatusHandlerTest {
     }
 
     @Test
-    void shouldReturnFailureResponseWhenStatusLookupFails() {
+    void shouldReturnFriendlyFailureResponseWhenStatusLookupFails() {
         ReleaseManagementServiceClient client = mock(ReleaseManagementServiceClient.class);
         ReleaseFailureAnalysisService analysisService = mock(ReleaseFailureAnalysisService.class);
         GetReleaseStatusHandler handler = new GetReleaseStatusHandler(client, analysisService);
@@ -51,14 +51,14 @@ class GetReleaseStatusHandlerTest {
 
         when(client.getReleaseStatus(command)).thenReturn(ReleaseStatusClientResult.builder()
                 .outcome(ReleaseManagementClientOutcome.FAILURE)
-                .message("Release not found")
+                .message("Не нашел такой релиз. Проверьте номер релиза или укажите pipeline.")
                 .payload(Map.of("errorCode", "RELEASE_NOT_FOUND"))
                 .build());
 
         ProcessingResponse response = handler.handle(command);
 
         assertThat(response.getStatus()).isEqualTo(ProcessingStatus.FAILED);
-        assertThat(response.getMessage()).isEqualTo("Release not found");
+        assertThat(response.getMessage()).contains("Не нашел такой релиз");
         assertThat(response.getMetadata()).containsEntry("errorCode", "RELEASE_NOT_FOUND");
     }
 }

@@ -3,19 +3,40 @@ package org.nextples.intentprocessor.common.util;
 public final class BotMessageCatalog {
 
     public static final String LOW_CONFIDENCE_MESSAGE =
-            "Не удалось уверенно распознать команду. Уточните запрос или используйте /start или /help.";
-    public static final String REQUEST_NOT_RECOGNIZED = "Не удалось распознать запрос.";
-    public static final String COMMAND_NOT_SUPPORTED = "Команда не поддерживается.";
-    public static final String VALIDATION_FAILED_PREFIX = "Команда распознана, но не прошла валидацию: ";
-    public static final String RELEASE_STATUS_REFERENCE_REQUIRED = "releaseVersion or pipelineId is required";
+            "Не уверен, что правильно понял запрос. Попробуйте уточнить команду или используйте /start.";
+    public static final String REQUEST_NOT_RECOGNIZED =
+            "Не понял запрос. Попробуйте написать, например: \"Выкати последнюю версию на тест\" или "
+                    + "\"Покажи статус релиза 2026.04.20_003\".";
+    public static final String COMMAND_NOT_SUPPORTED =
+            "Пока не умею выполнять такой запрос. Используйте /start или /help, чтобы посмотреть доступные команды.";
+    public static final String GENERIC_VALIDATION_FAILED =
+            "Не хватает данных для выполнения команды. Уточните запрос или используйте /help.";
+    public static final String RELEASE_ENVIRONMENT_REQUIRED =
+            "Не понял, в какое окружение нужно выкатить релиз. Напишите, например: "
+                    + "\"Выкати последнюю версию на тест\".";
+    public static final String RELEASE_STATUS_REFERENCE_REQUIRED =
+            "Не вижу, для какого релиза показать статус. Укажите номер релиза или pipeline, например: "
+                    + "\"Покажи статус релиза 2026.04.20_003\".";
     public static final String GREETING_MESSAGE = "Привет! Чем могу помочь?";
     public static final String GITLAB_LINK_MESSAGE = "Откройте ссылку для привязки GitLab.";
-    public static final String RELEASE_MANAGEMENT_CALL_FAILED =
-            "Не удалось вызвать release-management-service.";
+    public static final String GITLAB_LINK_REQUIRED =
+            "Перед этим нужно привязать GitLab. Используйте /link_gitlab, затем повторите команду.";
+    public static final String GITLAB_LINK_PREPARATION_FAILED =
+            "Сейчас не получается подготовить привязку GitLab. Попробуйте чуть позже.";
+    public static final String GITLAB_LINK_RETRY =
+            "Не удалось подготовить ссылку для привязки GitLab. Попробуйте еще раз через /link_gitlab.";
+    public static final String GITLAB_LINK_EXPIRED =
+            "Ссылка для привязки GitLab устарела. Запросите новую через /link_gitlab.";
+    public static final String RELEASE_START_FAILED =
+            "Не удалось запустить релиз. Попробуйте чуть позже.";
     public static final String RELEASE_STATUS_FETCH_FAILED =
-            "Не удалось получить статус релиза из release-management-service.";
-    public static final String GITLAB_AUTH_CALL_FAILED =
-            "Не удалось вызвать gitlab-auth-service.";
+            "Не удалось получить статус релиза. Попробуйте чуть позже.";
+    public static final String RELEASE_SOURCE_NOT_AVAILABLE =
+            "Не удалось подготовить релиз: не нашлась подходящая версия для выкладки.";
+    public static final String RELEASE_NOT_FOUND =
+            "Не нашел такой релиз. Проверьте номер релиза или укажите pipeline.";
+    public static final String RELEASE_PIPELINE_NOT_FOUND =
+            "Не удалось найти pipeline для этого релиза.";
     public static final String RELEASE_STATUS_UNKNOWN = "статус неизвестен";
     public static final String RELEASE_STATUS_REQUESTED = "деплой запрошен";
     public static final String RELEASE_STATUS_IN_PROGRESS = "деплой выполняется";
@@ -27,29 +48,23 @@ public final class BotMessageCatalog {
     public static final String CURRENT_STATUS_TEMPLATE = "текущий статус %s";
     public static final String TRACE_UNAVAILABLE = "trace unavailable";
     public static final String FAILURE_ANALYSIS_MANIFEST_NOT_FOUND =
-            "Похоже, infra pipeline пытается скачать образ или digest, которого нет в registry. "
-                    + "Проверьте publish job и соответствие image digest в build-manifest.";
+            "Похоже, не удалось найти нужный образ для выкладки. Проверьте, что последняя версия была успешно собрана.";
     public static final String FAILURE_ANALYSIS_ACCESS =
-            "Похоже на проблему с доступом к registry, GitLab API или секретам. "
-                    + "Проверьте credentials и permissions в deploy pipeline.";
+            "Похоже на проблему с доступами. Проверьте, что у пайплайна есть нужные права и секреты.";
     public static final String FAILURE_ANALYSIS_NETWORK =
-            "Похоже на сетевую проблему при доступе к registry или внешнему сервису. "
-                    + "Проверьте доступность endpoint и network connectivity runner-а.";
+            "Похоже на временную сетевую проблему. Проверьте доступность нужных сервисов и повторите попытку.";
     public static final String FAILURE_ANALYSIS_DEPLOY_JOB =
-            "Pipeline упал внутри deploy job. Нужна проверка команд деплоя и переменных окружения в упавшей job.";
+            "Похоже, ошибка произошла во время шага выкладки. Проверьте команды деплоя и переменные окружения.";
     public static final String FAILURE_ANALYSIS_FAILED_JOBS_TEMPLATE =
-            "Pipeline завершился ошибкой в job: %s. Проверьте trace этой job и deploy-конфигурацию.";
+            "Пайплайн завершился ошибкой в job: %s. Проверьте логи этой job.";
     public static final String FAILURE_ANALYSIS_FALLBACK =
-            "Pipeline завершился ошибкой, но явная причина из trace не определилась. Нужна ручная проверка failure logs.";
+            "Пайплайн завершился ошибкой, но точную причину по логам определить не удалось. Нужна дополнительная проверка.";
     public static final String HELP_MESSAGE = """
-            Я помогаю запускать релизы и смотреть их статус.
+            Привет! Я помогаю запускать релизы и смотреть их статус.
 
             Что можно сделать:
             /start или /help
             Краткая справка по возможностям
-
-            /link_gitlab
-            Привязать GitLab-аккаунт, если бот попросит это сделать
 
             Примеры запросов:
             Выкати последнюю версию на тест
@@ -57,18 +72,18 @@ public final class BotMessageCatalog {
             Покажи статус по этому пайплайну
 
             Как начать:
-            1. При необходимости выполните /link_gitlab
+            1. Привяжите GitLab-аккаунт
             2. Напишите, куда хотите выкатить релиз
             3. Если нужно, попросите показать статус релиза или пайплайна
             """;
 
     private static final String RELEASE_INITIATED_WITH_VERSION_AND_PIPELINE_TEMPLATE =
-            "Релиз %s инициирован, pipeline %s создан.";
+            "Релиз %s запущен. Pipeline %s создан.";
     private static final String RELEASE_INITIATED_WITH_VERSION_TEMPLATE =
-            "Релиз %s успешно инициирован.";
+            "Релиз %s успешно запущен.";
     private static final String RELEASE_INITIATED_WITH_PIPELINE_TEMPLATE =
-            "Релиз инициирован, pipeline %s создан.";
-    private static final String RELEASE_INITIATED_TEMPLATE = "Релиз успешно инициирован.";
+            "Релиз запущен. Pipeline %s создан.";
+    private static final String RELEASE_INITIATED_TEMPLATE = "Релиз успешно запущен.";
     private static final String RELEASE_STATUS_TEMPLATE = "Релиз %s: %s.";
     private static final String PIPELINE_TEMPLATE = " Pipeline %s.";
 

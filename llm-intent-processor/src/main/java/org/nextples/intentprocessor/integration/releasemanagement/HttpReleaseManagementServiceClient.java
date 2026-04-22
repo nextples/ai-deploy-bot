@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.nextples.intentprocessor.common.util.BotMessageCatalog;
 import org.nextples.intentprocessor.common.util.ErrorMessageCatalog;
+import org.nextples.intentprocessor.common.util.UserFacingMessageResolver;
 import org.nextples.intentprocessor.config.IntentProcessorProperties;
 import org.nextples.intentprocessor.config.ReleaseManagementClientProperties;
 import org.nextples.intentprocessor.integration.releasemanagement.dto.InitiateReleaseManagementRequest;
@@ -33,6 +34,9 @@ import reactor.netty.http.client.HttpClient;
 @Component
 @RequiredArgsConstructor
 public class HttpReleaseManagementServiceClient implements ReleaseManagementServiceClient {
+
+    private static final String INITIATE_RELEASE = "INITIATE_RELEASE";
+    private static final String GET_RELEASE_STATUS = "GET_RELEASE_STATUS";
 
     private final ReleaseManagementClientProperties clientProperties;
     private final IntentProcessorProperties intentProcessorProperties;
@@ -143,10 +147,13 @@ public class HttpReleaseManagementServiceClient implements ReleaseManagementServ
                 .build();
     }
 
-    private ReleaseManagementClientResult toInitiationErrorResult(HttpStatusCode status, ReleaseManagementErrorResponse error) {
+    private ReleaseManagementClientResult toInitiationErrorResult(
+            HttpStatusCode status,
+            ReleaseManagementErrorResponse error
+    ) {
         return ReleaseManagementClientResult.builder()
                 .outcome(resolveOutcome(status, error))
-                .message(resolveMessage(error))
+                .message(UserFacingMessageResolver.releaseManagementMessage(INITIATE_RELEASE, status, error))
                 .errorCode(error.getCode())
                 .httpStatus(status.value())
                 .payload(buildErrorPayload(status, error))
@@ -156,7 +163,7 @@ public class HttpReleaseManagementServiceClient implements ReleaseManagementServ
     private ReleaseStatusClientResult toStatusErrorResult(HttpStatusCode status, ReleaseManagementErrorResponse error) {
         return ReleaseStatusClientResult.builder()
                 .outcome(resolveOutcome(status, error))
-                .message(resolveMessage(error))
+                .message(UserFacingMessageResolver.releaseManagementMessage(GET_RELEASE_STATUS, status, error))
                 .errorCode(error.getCode())
                 .httpStatus(status.value())
                 .payload(buildErrorPayload(status, error))
@@ -179,12 +186,6 @@ public class HttpReleaseManagementServiceClient implements ReleaseManagementServ
         return isUserActionRequired(status, error)
                 ? ReleaseManagementClientOutcome.USER_ACTION_REQUIRED
                 : ReleaseManagementClientOutcome.FAILURE;
-    }
-
-    private String resolveMessage(ReleaseManagementErrorResponse error) {
-        return error.getMessage() != null && !error.getMessage().isBlank()
-                ? error.getMessage()
-                : ErrorMessageCatalog.RELEASE_MANAGEMENT_SERVICE_RETURNED_ERROR;
     }
 
     private boolean isUserActionRequired(HttpStatusCode status, ReleaseManagementErrorResponse error) {

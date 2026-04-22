@@ -4,9 +4,8 @@ import an.awesome.pipelinr.Command;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.nextples.intentprocessor.common.util.BotMessageCatalog;
+import org.nextples.intentprocessor.common.util.UserFacingMessageResolver;
 import org.nextples.intentprocessor.dto.ProcessingResponse;
 import org.nextples.intentprocessor.service.pipeline.commands.AbstractIntentCommand;
 import org.springframework.core.annotation.Order;
@@ -28,14 +27,10 @@ public class ValidationMiddleware implements Command.Middleware {
 
         Set<ConstraintViolation<AbstractIntentCommand>> violations = validator.validate(intentCommand);
         if (!violations.isEmpty()) {
-            String message = violations.stream()
-                    .map(violation -> violation.getPropertyPath() + ": " + violation.getMessage())
-                    .sorted()
-                    .collect(Collectors.joining("; "));
             return (R) ProcessingResponse.rejected(
                     intentCommand.getCommandType(),
                     intentCommand.getCorrelationId(),
-                    BotMessageCatalog.VALIDATION_FAILED_PREFIX + message
+                    UserFacingMessageResolver.validationMessage(intentCommand, violations)
             );
         }
 

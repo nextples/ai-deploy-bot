@@ -8,6 +8,7 @@ public enum SupportedIntent {
     HELP,
     INITIATE_RELEASE,
     LINK_GITLAB,
+    UNLINK_GITLAB,
     GET_RELEASE_STATUS;
 
     public static Optional<SupportedIntent> from(String rawValue) {

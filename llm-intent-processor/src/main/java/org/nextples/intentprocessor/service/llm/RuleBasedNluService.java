@@ -24,24 +24,31 @@ public class RuleBasedNluService implements NluService {
             "/help",
             "start",
             "help",
-            "помощ",
+            "помощь",
             "что умеешь",
-            "что ты умеешь",
-            "РїРѕРјРѕС‰",
-            "С‡С‚Рѕ СѓРјРµРµС€СЊ",
-            "С‡С‚Рѕ С‚С‹ СѓРјРµРµС€СЊ"
+            "что ты умеешь"
     );
 
     private static final List<String> LINK_MARKERS = List.of(
             "/link_gitlab",
             "link gitlab",
             "link_gitlab",
+            "привяж",
             "привяз",
             "подключ",
-            "связ",
-            "РїСЂРёРІСЏР·",
-            "РїРѕРґРєР»СЋС‡",
-            "СЃРІСЏР·"
+            "свяж"
+    );
+
+    private static final List<String> UNLINK_MARKERS = List.of(
+            "/unlink_gitlab",
+            "unlink gitlab",
+            "unlink_gitlab",
+            "disconnect gitlab",
+            "remove gitlab link",
+            "отвяж",
+            "отвяз",
+            "удали привяз",
+            "убери привяз"
     );
 
     private static final List<String> RELEASE_MARKERS = List.of(
@@ -51,11 +58,7 @@ public class RuleBasedNluService implements NluService {
             "деплой",
             "deploy",
             "выкат",
-            "вылож",
-            "СЂРµР»РёР·",
-            "РґРµРїР»РѕР№",
-            "РІС‹РєР°С‚",
-            "РІС‹Р»РѕР¶"
+            "вылож"
     );
 
     private static final List<String> STATUS_MARKERS = List.of(
@@ -80,30 +83,21 @@ public class RuleBasedNluService implements NluService {
             Map.entry("дев", "dev"),
             Map.entry("дева", "dev"),
             Map.entry("разработка", "dev"),
-            Map.entry("РґРµРІ", "dev"),
-            Map.entry("РґРµРІР°", "dev"),
-            Map.entry("СЂР°Р·СЂР°Р±РѕС‚РєР°", "dev"),
             Map.entry("test", "test"),
             Map.entry("testing", "test"),
             Map.entry("qa", "test"),
             Map.entry("тест", "test"),
-            Map.entry("С‚РµСЃС‚", "test"),
             Map.entry("stage", "stage"),
             Map.entry("staging", "stage"),
             Map.entry("стейдж", "stage"),
-            Map.entry("СЃС‚РµР№РґР¶", "stage"),
             Map.entry("preprod", "preprod"),
             Map.entry("pre-prod", "preprod"),
             Map.entry("предпрод", "preprod"),
-            Map.entry("РїСЂРµРґРїСЂРѕРґ", "preprod"),
             Map.entry("prod", "prod"),
             Map.entry("production", "prod"),
             Map.entry("прод", "prod"),
             Map.entry("боевое", "prod"),
-            Map.entry("бой", "prod"),
-            Map.entry("РїСЂРѕРґ", "prod"),
-            Map.entry("Р±РѕРµРІРѕРµ", "prod"),
-            Map.entry("Р±РѕР№", "prod")
+            Map.entry("бой", "prod")
     );
 
     @Override
@@ -115,6 +109,10 @@ public class RuleBasedNluService implements NluService {
 
         if (isHelpRequest(normalizedText)) {
             return recognized(text, SupportedIntent.HELP, 0.99d, Map.of());
+        }
+
+        if (isGitlabUnlinkRequest(normalizedText)) {
+            return recognized(text, SupportedIntent.UNLINK_GITLAB, 0.98d, Map.of());
         }
 
         if (isGitlabLinkRequest(normalizedText)) {
@@ -160,10 +158,23 @@ public class RuleBasedNluService implements NluService {
             return true;
         }
 
-        boolean mentionsGitlab = normalizedText.contains("gitlab") || normalizedText.contains("гитлаб")
-                || normalizedText.contains("РіРёС‚Р»Р°Р±");
+        boolean mentionsGitlab = mentionsGitlab(normalizedText);
         boolean mentionsLinkAction = LINK_MARKERS.stream().anyMatch(normalizedText::contains);
         return mentionsGitlab && mentionsLinkAction;
+    }
+
+    private boolean isGitlabUnlinkRequest(String normalizedText) {
+        if (normalizedText.contains("/unlink_gitlab") || normalizedText.contains("unlink gitlab")) {
+            return true;
+        }
+
+        boolean mentionsGitlab = mentionsGitlab(normalizedText);
+        boolean mentionsUnlinkAction = UNLINK_MARKERS.stream().anyMatch(normalizedText::contains);
+        return mentionsGitlab && mentionsUnlinkAction;
+    }
+
+    private boolean mentionsGitlab(String normalizedText) {
+        return normalizedText.contains("gitlab") || normalizedText.contains("гитлаб");
     }
 
     private boolean isReleaseRequest(String normalizedText) {
@@ -227,9 +238,7 @@ public class RuleBasedNluService implements NluService {
         }
 
         String normalized = text.toLowerCase(Locale.ROOT)
-                .replace('ё', 'е')
-                .replace('С', 'с')
-                .replace('Ё', 'е');
+                .replace('ё', 'е');
         normalized = NON_TEXT_PATTERN.matcher(normalized).replaceAll(" ");
         normalized = WHITESPACE_PATTERN.matcher(normalized).replaceAll(" ").trim();
         return normalized;

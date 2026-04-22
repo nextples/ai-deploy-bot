@@ -5,4 +5,6 @@ import org.nextples.intentprocessor.integration.gitlabauth.dto.GitlabAuthClientR
 public interface GitlabAuthServiceClient {
 
     GitlabAuthClientResult createLink(String telegramUserId, String correlationId);
+
+    GitlabAuthClientResult unlink(String telegramUserId, String correlationId);
 }

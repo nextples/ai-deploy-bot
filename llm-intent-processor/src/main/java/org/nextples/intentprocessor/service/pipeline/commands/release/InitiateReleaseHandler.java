@@ -51,7 +51,7 @@ public class InitiateReleaseHandler implements Command.Handler<InitiateReleaseCo
             return ProcessingResponse.failed(
                     command.getCommandType(),
                     command.getCorrelationId(),
-                    BotMessageCatalog.RELEASE_MANAGEMENT_CALL_FAILED,
+                    BotMessageCatalog.RELEASE_START_FAILED,
                     metadata
             );
         }

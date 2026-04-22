@@ -24,7 +24,7 @@ class InitiateReleaseHandlerTest {
 
         when(client.initiateRelease(command)).thenReturn(ReleaseManagementClientResult.builder()
                 .outcome(ReleaseManagementClientOutcome.SUCCESS)
-                .message("Релиз успешно инициирован.")
+                .message("Релиз успешно запущен.")
                 .payload(Map.of("releaseId", "rel-1"))
                 .build());
 
@@ -35,7 +35,7 @@ class InitiateReleaseHandlerTest {
     }
 
     @Test
-    void shouldReturnFailureResponseWhenClientThrowsTransportError() {
+    void shouldReturnFriendlyFailureResponseWhenClientThrowsTransportError() {
         ReleaseManagementServiceClient client = mock(ReleaseManagementServiceClient.class);
         InitiateReleaseHandler handler = new InitiateReleaseHandler(client);
         InitiateReleaseCommand command = TestDataFactory.releaseCommand();
@@ -49,7 +49,7 @@ class InitiateReleaseHandlerTest {
         ProcessingResponse response = handler.handle(command);
 
         assertThat(response.getStatus()).isEqualTo(ProcessingStatus.FAILED);
-        assertThat(response.getMessage()).contains("release-management-service");
+        assertThat(response.getMessage()).isEqualTo("Не удалось запустить релиз. Попробуйте чуть позже.");
         assertThat(response.getMetadata()).containsEntry("reason", "connect timeout");
     }
 }
