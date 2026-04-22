@@ -1,0 +1,152 @@
+services:
+  gitlab-auth-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${GITLAB_AUTH_DB_NAME:-gitlab_auth}
+      POSTGRES_USER: ${GITLAB_AUTH_DB_USERNAME:-gitlab_auth}
+      POSTGRES_PASSWORD: ${GITLAB_AUTH_DB_PASSWORD:-gitlab_auth}
+    ports:
+      - "${GITLAB_AUTH_DB_PORT:-5433}:5432"
+    volumes:
+      - gitlab-auth-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${GITLAB_AUTH_DB_USERNAME:-gitlab_auth} -d ${GITLAB_AUTH_DB_NAME:-gitlab_auth}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  release-management-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${RELEASE_MANAGEMENT_DB_NAME:-release_management}
+      POSTGRES_USER: ${RELEASE_MANAGEMENT_DB_USERNAME:-release_management}
+      POSTGRES_PASSWORD: ${RELEASE_MANAGEMENT_DB_PASSWORD:-release_management}
+    ports:
+      - "${RELEASE_MANAGEMENT_DB_PORT:-5434}:5432"
+    volumes:
+      - release-management-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${RELEASE_MANAGEMENT_DB_USERNAME:-release_management} -d ${RELEASE_MANAGEMENT_DB_NAME:-release_management}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  llm-intent-processor-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${LLM_INTENT_PROCESSOR_DB_NAME:-llm_intent_processor}
+      POSTGRES_USER: ${LLM_INTENT_PROCESSOR_DB_USERNAME:-llm_intent_processor}
+      POSTGRES_PASSWORD: ${LLM_INTENT_PROCESSOR_DB_PASSWORD:-llm_intent_processor}
+    ports:
+      - "${LLM_INTENT_PROCESSOR_DB_PORT:-5435}:5432"
+    volumes:
+      - llm-intent-processor-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${LLM_INTENT_PROCESSOR_DB_USERNAME:-llm_intent_processor} -d ${LLM_INTENT_PROCESSOR_DB_NAME:-llm_intent_processor}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  gitlab-auth-service:
+    build:
+      context: .
+      dockerfile: gitlab-auth-service/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      gitlab-auth-db:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8082
+      DB_URL: jdbc:postgresql://gitlab-auth-db:5432/${GITLAB_AUTH_DB_NAME:-gitlab_auth}
+      DB_USERNAME: ${GITLAB_AUTH_DB_USERNAME:-gitlab_auth}
+      DB_PASSWORD: ${GITLAB_AUTH_DB_PASSWORD:-gitlab_auth}
+    volumes:
+      - ./.env:/app/.env:ro
+    ports:
+      - "${GITLAB_AUTH_PORT:-8082}:8082"
+
+  gitlab-adapter-service:
+    build:
+      context: .
+      dockerfile: gitlab-adapter-service/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - gitlab-auth-service
+    environment:
+      SERVER_PORT: 8081
+      GITLAB_AUTH_BASE_URL: http://gitlab-auth-service:8082
+    volumes:
+      - ./.env:/app/.env:ro
+    ports:
+      - "${GITLAB_ADAPTER_PORT:-8081}:8081"
+
+  release-management-service:
+    build:
+      context: .
+      dockerfile: release-management-service/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      release-management-db:
+        condition: service_healthy
+      gitlab-adapter-service:
+        condition: service_started
+    environment:
+      SERVER_PORT: 8080
+      DB_URL: jdbc:postgresql://release-management-db:5432/${RELEASE_MANAGEMENT_DB_NAME:-release_management}
+      DB_USERNAME: ${RELEASE_MANAGEMENT_DB_USERNAME:-release_management}
+      DB_PASSWORD: ${RELEASE_MANAGEMENT_DB_PASSWORD:-release_management}
+      INTEGRATION_SERVICE_BASE_URL: http://gitlab-adapter-service:8081
+    volumes:
+      - ./.env:/app/.env:ro
+    ports:
+      - "${RELEASE_MANAGEMENT_PORT:-8080}:8080"
+
+  llm-intent-processor:
+    build:
+      context: .
+      dockerfile: llm-intent-processor/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      llm-intent-processor-db:
+        condition: service_healthy
+      release-management-service:
+        condition: service_started
+      gitlab-auth-service:
+        condition: service_started
+    environment:
+      SERVER_PORT: 8084
+      DB_URL: jdbc:postgresql://llm-intent-processor-db:5432/${LLM_INTENT_PROCESSOR_DB_NAME:-llm_intent_processor}
+      DB_USERNAME: ${LLM_INTENT_PROCESSOR_DB_USERNAME:-llm_intent_processor}
+      DB_PASSWORD: ${LLM_INTENT_PROCESSOR_DB_PASSWORD:-llm_intent_processor}
+      RELEASE_MANAGEMENT_BASE_URL: http://release-management-service:8080
+      GITLAB_AUTH_BASE_URL: http://gitlab-auth-service:8082
+    volumes:
+      - ./.env:/app/.env:ro
+    ports:
+      - "${LLM_INTENT_PROCESSOR_PORT:-8084}:8084"
+
+  telegram-adapter-service:
+    build:
+      context: .
+      dockerfile: telegram-adapter-service/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - llm-intent-processor
+    environment:
+      SERVER_PORT: 8083
+      INTENT_PROCESSOR_BASE_URL: http://llm-intent-processor:8084
+    volumes:
+      - ./.env:/app/.env:ro
+    ports:
+      - "${TELEGRAM_ADAPTER_PORT:-8083}:8083"
+
+volumes:
+  gitlab-auth-db-data:
+  release-management-db-data:
+  llm-intent-processor-db-data:

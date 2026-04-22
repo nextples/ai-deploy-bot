@@ -1,0 +1,7 @@
+.env
+**/.env
+/.idea/
+/.gradle/
+**/.gradle/
+**/build/
+/deploy-bot.iml
